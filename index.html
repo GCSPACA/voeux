@@ -82,10 +82,19 @@ document.addEventListener('visibilitychange',()=>{
  else if(!document.hidden){intro.querySelector('.opening-progress span').style.animationPlayState='running';runIntro();}
 });
 
+let wantsMusic=true;
+music.preload='auto';
 function syncSound(){const active=!music.paused;sound.textContent=active?'♪ Couper la musique':'♪ Activer la musique';sound.setAttribute('aria-pressed',String(active));}
-async function start(){try{await music.play();}catch(e){}syncSound();}
+async function start(){if(!wantsMusic)return;try{await music.play();if(!wantsMusic)music.pause();}catch(e){}syncSound();}
 music.addEventListener('play',syncSound);music.addEventListener('pause',syncSound);
-sound.addEventListener('click',()=>{if(music.paused){start();}else{music.pause();}});
-document.getElementById('again').addEventListener('click',()=>{clearTimeout(timer);clearTimeout(transitionTimer);timer=0;remaining=3500;msg.hidden=true;controls.hidden=true;intro.hidden=false;intro.classList.remove('leaving','is-running');void intro.offsetWidth;window.scrollTo({top:0,behavior:'auto'});if(!music.paused)music.currentTime=0;runIntro();});
+function resumeOnInteraction(event){
+  if(!event.isTrusted||!wantsMusic||!music.paused)return;
+  if(event.target instanceof Element&&event.target.closest('#sound'))return;
+  start();
+}
+document.addEventListener('click',resumeOnInteraction,true);
+document.addEventListener('keydown',resumeOnInteraction,true);
+sound.addEventListener('click',()=>{if(music.paused){wantsMusic=true;start();}else{wantsMusic=false;music.pause();syncSound();}});
+document.getElementById('again').addEventListener('click',()=>{clearTimeout(timer);clearTimeout(transitionTimer);timer=0;remaining=3500;msg.hidden=true;controls.hidden=true;intro.hidden=false;intro.classList.remove('leaving','is-running');void intro.offsetWidth;window.scrollTo({top:0,behavior:'auto'});if(!music.paused)music.currentTime=0;else if(wantsMusic)start();runIntro();});
 runIntro();start();
 </script></body></html>
